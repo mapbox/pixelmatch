@@ -65,7 +65,16 @@ export default function pixelmatch(img1, img2, output, width, height, options = 
     }
     if (identical) { // fast path if identical
         if (output && !diffMask) {
-            for (let i = 0, pos = 0; i < len; i++, pos += 4) drawGrayPixel(output, pos, img1, alpha);
+            if (output instanceof Uint8Array && output.byteOffset % 4 === 0) {
+                // write each gray pixel as one 32-bit value; `& 255` converts like a Uint8Array store
+                const out32 = new Uint32Array(output.buffer, output.byteOffset, len);
+                for (let i = 0, pos = 0; i < len; i++, pos += 4) {
+                    const val = grayValue(img1, pos, alpha) & 255;
+                    out32[i] = (val << R_SHIFT) | (val << G_SHIFT) | (val << B_SHIFT) | (255 << A_SHIFT);
+                }
+            } else {
+                for (let i = 0, pos = 0; i < len; i++, pos += 4) drawGrayPixel(output, pos, img1, alpha);
+            }
         }
         return 0;
     }
@@ -604,6 +613,16 @@ function drawPixel(output, pos, r, g, b) {
  * @param {number} alpha
  */
 function drawGrayPixel(output, i, img, alpha) {
-    const val = 255 + (img[i] * 0.29889531 + img[i + 1] * 0.58662247 + img[i + 2] * 0.11448223 - 255) * alpha * img[i + 3] / 255;
+    const val = grayValue(img, i, alpha);
     drawPixel(output, i, val, val, val);
+}
+
+/**
+ * Grayscale value of a pixel blended with white.
+ * @param {Uint8Array | Uint8ClampedArray} img
+ * @param {number} i
+ * @param {number} alpha
+ */
+function grayValue(img, i, alpha) {
+    return 255 + (img[i] * 0.29889531 + img[i + 1] * 0.58662247 + img[i + 2] * 0.11448223 - 255) * alpha * img[i + 3] / 255;
 }
