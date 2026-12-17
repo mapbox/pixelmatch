@@ -213,3 +213,13 @@ function readImage(name) {
 function writeImage(name, image) {
     fs.writeFileSync(new URL(`fixtures/${name}.png`, import.meta.url), PNG.sync.write(image));
 }
+
+test('compares image views starting at unaligned byte offsets', () => {
+    const black = Buffer.from([42, 0, 0, 0, 255]).subarray(1);
+    const white = new Uint8ClampedArray([42, 42, 255, 255, 255, 255]).subarray(2);
+    const output = new Uint8Array(4);
+
+    assert.equal(match(black, black, null, 1, 1), 0);
+    assert.equal(match(black, white, output, 1, 1), 1);
+    assert.deepEqual([...output], [255, 0, 0, 255]);
+});
