@@ -55,8 +55,8 @@ export default function pixelmatch(img1, img2, output, width, height, options = 
         throw new Error(`Ignore mask size does not match image width/height. Expecting ${len}. Got ${ignoreMask.length}`);
 
     // check if images are identical
-    const a32 = new Uint32Array(img1.buffer, img1.byteOffset, len);
-    const b32 = new Uint32Array(img2.buffer, img2.byteOffset, len);
+    const a32 = pixelView(img1);
+    const b32 = pixelView(img2);
 
     let identical = true;
 
@@ -184,6 +184,13 @@ export default function pixelmatch(img1, img2, output, width, height, options = 
     }
 
     return maxCount;
+}
+
+/** @param {Uint8Array | Uint8ClampedArray} img */
+function pixelView(img) {
+    // Uint32Array requires four-byte alignment, even for a byte-sized subarray.
+    if (img.byteOffset % 4) return new Uint32Array(new Uint8Array(img).buffer);
+    return new Uint32Array(img.buffer, img.byteOffset, img.length / 4);
 }
 
 /** @param {Uint8Array | Uint8ClampedArray} arr */
