@@ -64,7 +64,9 @@ export default function pixelmatch(img1, img2, output, width, height, options = 
         if (a32[i] !== b32[i] && (!ignoreMask || !ignoreMask[i])) { identical = false; break; }
     }
     if (identical) { // fast path if identical
-        if (output && !diffMask) {
+        if (output && diffMask) {
+            output.fill(0);
+        } else if (output) {
             for (let i = 0, pos = 0; i < len; i++, pos += 4) drawGrayPixel(output, pos, img1, alpha);
         }
         return 0;
@@ -98,7 +100,8 @@ export default function pixelmatch(img1, img2, output, width, height, options = 
             if (isExcludedAA) {
                 // one of the pixels is anti-aliasing; draw as yellow and do not count as difference
                 // note that we do not include such pixels in a mask
-                if (output && !diffMask) drawPixel(output, pos, aaR, aaG, aaB);
+                if (output && diffMask) output[pos + 3] = 0;
+                else if (output) drawPixel(output, pos, aaR, aaG, aaB);
                 if (mask) mask[i] = 2;
 
             } else {
@@ -118,7 +121,9 @@ export default function pixelmatch(img1, img2, output, width, height, options = 
                 diff++;
             }
 
-        } else if (output && !diffMask) {
+        } else if (output && diffMask) {
+            output[pos + 3] = 0;
+        } else if (output) {
             // pixels are similar; draw background as grayscale image blended with white
             drawGrayPixel(output, pos, img1, alpha);
         }

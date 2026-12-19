@@ -213,3 +213,17 @@ function readImage(name) {
 function writeImage(name, image) {
     fs.writeFileSync(new URL(`fixtures/${name}.png`, import.meta.url), PNG.sync.write(image));
 }
+
+test('diff masks clear stale pixels when reusing the output', () => {
+    const black = new Uint8Array([0, 0, 0, 255, 0, 0, 0, 255]);
+    const white = new Uint8Array(8).fill(255);
+    const output = new Uint8Array(8);
+    const options = {diffMask: true, includeAA: true};
+    assert.equal(match(black, white, output, 2, 1, options), 2);
+    white.set(black.subarray(0, 4));
+    assert.equal(match(black, white, output, 2, 1, options), 1);
+    assert.equal(output[3], 0);
+    assert.equal(output[7], 255);
+    assert.equal(match(black, black, output, 2, 1, options), 0);
+    assert.equal(output[7], 0);
+});
