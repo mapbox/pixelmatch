@@ -1,10 +1,28 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {spawnSync} from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
 import fs from 'node:fs';
 
 import {PNG} from 'pngjs';
 import match from '../index.js';
+
+test('CLI rejects invalid thresholds before writing a diff', (t) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pixelmatch-'));
+    t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+    const diff = path.join(dir, 'diff.png');
+
+    for (const threshold of ['oops', '', '-0.1', '1.1', 'Infinity']) {
+        const result = spawnSync(process.execPath, [
+            'bin/pixelmatch', 'test/fixtures/1a.png', 'test/fixtures/1b.png', diff, threshold
+        ], {encoding: 'utf8'});
+        assert.equal(result.status, 64);
+        assert.match(result.stderr, /threshold/i);
+        assert.ok(!fs.existsSync(diff));
+    }
+});
 
 const options = {threshold: 0.05};
 

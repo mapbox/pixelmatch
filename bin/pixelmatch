@@ -11,7 +11,14 @@ if (process.argv.length < 4) {
 
 const [,, img1Path, img2Path, diffPath, threshold, includeAA] = process.argv;
 const options = {};
-if (threshold !== undefined) options.threshold = +threshold;
+if (threshold !== undefined) {
+    const value = Number(threshold);
+    if (!threshold.trim() || !Number.isFinite(value) || value < 0 || value > 1) {
+        console.error('The threshold must be a number between 0 and 1.');
+        process.exit(64);
+    }
+    options.threshold = value;
+}
 if (includeAA !== undefined) options.includeAA = includeAA !== 'false';
 
 const img1 = PNG.sync.read(fs.readFileSync(img1Path));
