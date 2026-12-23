@@ -395,6 +395,9 @@ function colorDelta(img1, img2, k, checkerboard, maxDelta) {
     const a2 = img2[k + 3];
 
     if (a1 === 255 && a2 === 255) { // fast path for opaque colors
+        // For this 8-bit OKLab HyAB metric, a channel gap <= 7 guarantees
+        // distance < 0.095. At 8, #000008 vs #080800 already exceeds 0.1.
+        if (maxDelta >= 0.1 && (Math.abs(r1 - r2) | Math.abs(g1 - g2) | Math.abs(b1 - b2)) < 8) return 0;
         return colorDeltaOpaque(r1, g1, b1, r2, g2, b2, maxDelta);
     }
 
