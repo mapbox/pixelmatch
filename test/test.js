@@ -43,6 +43,15 @@ test('OKLab metric uses Lr toe correction for near-black differences', () => {
     assert.equal(match(pixel(0), pixel(23), null, 1, 1), 1);
 });
 
+test('opaque RGB shortcut respects the channel and distance thresholds', () => {
+    const blue = n => new Uint8Array([0, 0, n, 255]);
+    const yellow = n => new Uint8Array([n, n, 0, 255]);
+
+    assert.equal(match(blue(7), yellow(7), null, 1, 1), 0);
+    assert.equal(match(blue(8), yellow(8), null, 1, 1), 1);
+    assert.equal(match(blue(7), yellow(7), null, 1, 1, {threshold: 0.09}), 1);
+});
+
 test('near-black differences are not over-weighted by cube-root interpolation', () => {
     // A single code value away from pure black lands where cbrt curves hardest, so interpolating
     // the cube-root table there overstated the distance enough to cross the threshold.
